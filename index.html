@@ -63,7 +63,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),hint=document.getElementById('hint');
 let W=0,H=0;
-function size(){const d=Math.min(window.devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+function size(){const d=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',size);size();
 
 const PAL=['#ff5a5f','#ffb627','#3ddc97','#4cc9f0','#b388ff','#ff7ac6','#f9f871','#ff8a3d','#5b8cff','#7cf0d0','#e85dff','#c6ff4a'];
@@ -107,12 +107,14 @@ sweepEls=[[880,0.19],[1046.5,0.19]].map(([f,gap])=>{   // countdown: soft, quiet
 winEl=(()=>{const o=new Float32Array(Math.floor(SR*1.4));[1046.5,1318.5,1568,2093].forEach((f,i)=>pluckInto(o,f,i*0.075,1));echo(o,1.2);return wavEl(norm(o,0.5))})();
 allEls=[...popEls,...sweepEls,winEl];
 },60);
+let allOk=false;
 function unlock(){                   // iOS unlocks each sound only inside a tap; play each once silently
+  if(allOk||!allEls.length)return;if(allEls.every(el=>el.ok)){allOk=true;return}
   for(const el of allEls){if(el.ok||el.busy)continue;el.busy=true;el.muted=true;
     const p=el.play();const done=()=>{if(el.muted){el.pause();el.currentTime=0;el.muted=false}el.busy=false};
     if(p&&p.then)p.then(()=>{el.ok=true;done()},()=>done());else{el.ok=true;done()}}
 }
-function play(el){try{el.pause();el.currentTime=0;el.muted=false;const p=el.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function play(el){try{if(!el.paused)el.pause();if(el.currentTime)el.currentTime=0;el.muted=false;const p=el.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function sndPop(fg){                // every finger plays a random note from the scale
   fg.n=rnd(SCALE.length);play(popEls[fg.n]);
 }
@@ -265,12 +267,13 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-11';
+const VERSION='2026-12-09-12';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
     const m=t.match(/const VERSION='([^']+)'/);
-    if(m&&m[1]!==VERSION&&state==='idle')location.replace('./?v='+encodeURIComponent(m[1]));
+    const tried=new URLSearchParams(location.search).get('v');   // never reload twice for the same version
+    if(m&&m[1]!==VERSION&&m[1]!==tried&&state==='idle')location.replace('./?v='+encodeURIComponent(m[1]));
   }).catch(()=>{});
 }
 checkUpdate();
