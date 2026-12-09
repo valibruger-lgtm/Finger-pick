@@ -249,6 +249,17 @@ function frame(now){
   hint.classList.toggle('off',state!=='idle');nBtn.classList.toggle('off',state!=='idle');infoBtn.classList.toggle('off',state!=='idle');
 }
 requestAnimationFrame(frame);
+// Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
+const VERSION='2026-12-09-1';
+function checkUpdate(){
+  if(state!=='idle')return;
+  fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    const m=t.match(/const VERSION='([^']+)'/);
+    if(m&&m[1]!==VERSION&&state==='idle')location.replace('./?v='+encodeURIComponent(m[1]));
+  }).catch(()=>{});
+}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 }
 </script>
 </body>
