@@ -85,16 +85,17 @@ function clip(dur,fn){
   const el=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));el.preload='auto';el.ok=false;return el;
 }
 function osc(st,k,f){st[k]=(st[k]||0)+2*Math.PI*f/SR;return Math.sin(st[k])}
-const SCALE=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5,1568,1760];  // 10-note major pentatonic
-const popEls=SCALE.map(f=>clip(0.3,(t,st)=>{
-  const g=f*(1+0.3*Math.exp(-t/0.02)),a=Math.min(1,t/0.003);
-  return a*(0.55*osc(st,'a',g)*Math.exp(-t/0.05)+0.35*osc(st,'b',f)*Math.exp(-t/0.11));
+const SCALE=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880];  // 10-note major pentatonic, low and warm
+const popEls=SCALE.map(f=>clip(0.9,(t,st)=>{          // soft sine with a gentle attack and long fade
+  const e=Math.min(1,t/0.018)*Math.exp(-t/0.28);
+  return 0.32*e*(osc(st,'a',f)+0.12*osc(st,'b',f*2));
 }));
-const sweepEls=[[330,495],[495,740]].map(([f0,f1])=>clip(HOLD/2000,(t,st)=>{
-  const D=HOLD/2000,f=f0*Math.pow(f1/f0,t/D),e=Math.min(1,t/0.08)*Math.min(1,(D-t)/0.06);
-  return 0.16*e*(osc(st,'a',f)+0.25*osc(st,'b',f*2));
+const sweepEls=[[220,233],[233,247]].map(([f0,f1])=>clip(HOLD/2000,(t,st)=>{   // quiet, barely rising hum
+  const D=HOLD/2000,f=f0*Math.pow(f1/f0,t/D),e=Math.min(1,t/0.35)*Math.min(1,(D-t)/0.2);
+  return 0.06*e*(osc(st,'a',f)+0.5*osc(st,'b',f*1.5));
 }));
-const winEl=clip(1.0,(t,st)=>{let s=0;[784,988,1175,1568].forEach((f,i)=>{const t0=t-i*0.07;if(t0>0)s+=0.2*Math.exp(-t0/0.28)*(osc(st,'n'+i,f)+0.3*osc(st,'h'+i,f*2))});return s});
+const winEl=clip(2.2,(t,st)=>{let s=0;[261.6,329.6,392,523.3].forEach((f,i)=>{const t0=t-i*0.09;   // mellow chord bloom
+  if(t0>0)s+=0.13*Math.min(1,t0/0.04)*Math.exp(-t0/0.6)*(osc(st,'n'+i,f)+0.15*osc(st,'h'+i,f*2))});return s});
 const allEls=[...popEls,...sweepEls,winEl];
 function unlock(){                   // iOS unlocks each sound only inside a tap; play each once silently
   for(const el of allEls){if(el.ok||el.busy)continue;el.busy=true;el.muted=true;
@@ -257,7 +258,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-7';
+const VERSION='2026-12-09-8';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
