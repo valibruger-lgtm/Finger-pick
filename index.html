@@ -32,8 +32,8 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
   font-weight:500;font-size:min(17px,4vw);line-height:1.2}
 #hint.off{opacity:0}
 #count{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;color:#fff;font-size:15px;pointer-events:none;white-space:nowrap}
-.btn{position:fixed;top:4px;width:46px;height:46px;border-radius:50%;border:0;padding:0;
-  display:grid;place-items:center;color:#fff;font:500 20px/1 -apple-system,BlinkMacSystemFont,system-ui,'Helvetica Neue',Arial,sans-serif;transition:opacity .3s;z-index:2;touch-action:manipulation}
+.btn{position:fixed;top:0;width:54px;height:54px;border-radius:50%;border:0;padding:0;
+  display:grid;place-items:center;color:#fff;font:500 23px/1 -apple-system,BlinkMacSystemFont,system-ui,'Helvetica Neue',Arial,sans-serif;transition:opacity .3s;z-index:2;touch-action:manipulation}
 #nBtn{left:16px;background:#b5f23d}#infoBtn{right:16px;background:#c9a7ff}
 .btn svg{width:22px;height:22px}
 .btn.off{opacity:0;pointer-events:none}
@@ -257,7 +257,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-6';
+const VERSION='2026-12-09-7';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
