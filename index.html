@@ -52,7 +52,13 @@ const fingers=new Map();let leaving=[];
 let state='idle',stableAt=0,ord=0,armed=null;
 let roundMax=0,winner=null,doneAt=0,resetAt=0,floodColor=null;
 let tap=null,lastTap=null;
-let AC=null,sweep=null,sweepKey='';
+let AC=null,sweep=null,sweepKey='',unlocked=false;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}  // play even with the silent switch on
+function unlock(){                   // iOS only unlocks audio on touchend; play a silent blip once
+  const a=audio();if(!a||unlocked)return;
+  try{const b=a.createBuffer(1,1,22050),src=a.createBufferSource();src.buffer=b;src.connect(a.destination);src.start(0)}catch(e){}
+  if(a.state==='running')unlocked=true;
+}
 function audio(){
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}
   if(AC.state==='suspended')AC.resume();return AC;
@@ -108,7 +114,7 @@ function finish(now){
 function removeFinger(f,now){fingers.delete(f.id);leaving.push({...f,left:now})}
 
 function onStart(e){
-  e.preventDefault();const now=performance.now();
+  e.preventDefault();unlock();const now=performance.now();
   for(const t of e.changedTouches){
     if(state==='done'||state==='resetting')continue;
     fingers.set(t.identifier,{id:t.identifier,x:t.clientX,y:t.clientY,c:nextColor(),born:now,ord:ord++});buzz(15);sndPop(fingers.get(t.identifier));
@@ -127,7 +133,7 @@ function onMove(e){
   }
 }
 function onEnd(e){
-  e.preventDefault();const now=performance.now();
+  e.preventDefault();unlock();const now=performance.now();
   for(const t of e.changedTouches){
     if(tap&&tap.id===t.identifier){
       if(tap.ok&&e.touches.length===0&&now-tap.t<260&&state!=='done'){
