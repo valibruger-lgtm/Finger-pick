@@ -72,58 +72,6 @@ const fingers=new Map();let leaving=[];
 let state='idle',stableAt=0,ord=0,armed=null;
 let roundMax=0,winner=null,winners=[],doneAt=0,resetAt=0,floodColor=null;
 let tap=null,lastTap=null;
-// Sounds: pre-rendered WAV clips played with <audio>, which iPhones handle more reliably than live Web Audio
-let sweepKey='',sweepEl=null;
-try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}  // play even with the silent switch on
-const SR=22050;
-function wavEl(data){                  // Float32 samples -> playable <audio> clip
-  const n=data.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
-  const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};
-  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-  v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,data[i]))*32767,true);
-  const el=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));el.preload='auto';el.ok=false;return el;
-}
-// Electronic marimba + glassy FM pluck: sudden tiny click, bell-like body, quick decay with a little reverb
-function echo(out,amt){const taps=[[.045,.35],[.083,.25],[.131,.17],[.197,.1]];
-  for(let i=out.length-1;i>=0;i--)for(const [d,g] of taps){const j=i-Math.floor(SR*d);if(j>=0)out[i]+=g*amt*out[j]}}
-function lp(out,fc){const a=1-Math.exp(-2*Math.PI*fc/SR);let y=0,z=0;for(let i=0;i<out.length;i++){y+=a*(out[i]-y);z+=a*(y-z);out[i]=z}}  // softens the highs
-function norm(out,amp){let pk=0;for(const x of out)pk=Math.max(pk,Math.abs(x));for(let i=0;i<out.length;i++)out[i]*=amp/(pk||1);return out}
-function pluckInto(out,f,at,vol){
-  const s0=Math.floor(at*SR);let pc=0,pm=0,p1=0,p4=0;
-  for(let i=s0;i<out.length;i++){const t=(i-s0)/SR;if(t>0.9)break;
-    pm+=2*Math.PI*f*3.5/SR;pc+=2*Math.PI*f/SR;p1+=2*Math.PI*f/SR;p4+=2*Math.PI*f*3.93/SR;
-    const idx=1.2*Math.exp(-t/0.05);
-    const glass=Math.sin(pc+idx*Math.sin(pm))*Math.exp(-t/0.14);          // glassy FM pluck
-    const mar=Math.sin(p1)*Math.exp(-t/0.2)+0.15*Math.sin(p4)*Math.exp(-t/0.03); // marimba-like body
-    const click=t<0.004?(Math.random()*2-1)*(1-t/0.004)*0.12:0;              // tiny tick at the start
-    out[i]+=vol*Math.min(1,t/0.006)*(0.55*glass+0.55*mar)+vol*click}
-}
-const SCALE=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880];  // 10-note major pentatonic, mid-range
-let popEls=[],sweepEls=[],winEl=null,allEls=[];
-const SOUND=false;                     // sound switched off to test speed; set to true to bring it back
-if(SOUND)setTimeout(()=>{              // build the sounds just after the first frame so startup stays quick
-popEls=SCALE.map(f=>{const o=new Float32Array(Math.floor(SR*0.8));pluckInto(o,f,0,1);lp(o,2400);echo(o,1);return wavEl(norm(o,0.5))});
-sweepEls=[[440,0.19],[523.3,0.19]].map(([f,gap])=>{   // countdown: soft, quiet ticking of the same pluck
-  const D=HOLD/2000,o=new Float32Array(Math.floor(SR*D));for(let t=0;t<D-0.05;t+=gap)pluckInto(o,f,t,0.25);lp(o,2000);echo(o,.6);return wavEl(norm(o,0.12))});
-winEl=(()=>{const o=new Float32Array(Math.floor(SR*1.4));[523.3,659.3,784,1046.5].forEach((f,i)=>pluckInto(o,f,i*0.075,1));lp(o,2400);echo(o,1.2);return wavEl(norm(o,0.5))})();
-allEls=[...popEls,...sweepEls,winEl];
-},60);
-let allOk=false;
-function unlock(){                   // iOS unlocks each sound only inside a tap; play each once silently
-  if(allOk||!allEls.length)return;if(allEls.every(el=>el.ok)){allOk=true;return}
-  for(const el of allEls){if(el.ok||el.busy)continue;el.busy=true;el.muted=true;
-    const p=el.play();const done=()=>{if(el.muted){el.pause();el.currentTime=0;el.muted=false}el.busy=false};
-    if(p&&p.then)p.then(()=>{el.ok=true;done()},()=>done());else{el.ok=true;done()}}
-}
-function play(el){try{if(!el.paused)el.pause();if(el.currentTime)el.currentTime=0;el.muted=false;const p=el.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
-function sndPop(fg){                // every finger plays a random note from the scale
-  fg.n=rnd(SCALE.length);play(popEls[fg.n]);
-}
-function sndWin(){if(winEl)play(winEl)}
-function stopSweep(){if(sweepEl){try{sweepEl.pause()}catch(e){}sweepEl=null}}
-function startSweep(pass,left){sweepEl=sweepEls[pass-1];if(!sweepEl)return;
-  try{sweepEl.pause();sweepEl.currentTime=Math.max(0,HOLD/2000-left);sweepEl.play().catch(()=>{})}catch(e){}}
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms||15)}catch(e){}}  // Android only; iPhone browsers can't vibrate
 const countEl=document.getElementById('count');let picks=0;
 try{picks=parseInt(localStorage.getItem('fp-picks'))||0}catch(e){}
@@ -141,8 +89,8 @@ let nWin=1;try{nWin=Math.min(3,Math.max(1,parseInt(localStorage.getItem('fp-nwin
 const nBtn=document.getElementById('nBtn'),infoBtn=document.getElementById('infoBtn'),help=document.getElementById('help'),hintText=document.getElementById('hintText');
 function showN(){nBtn.textContent=nWin;hintText.textContent=`plaats minstens ${nWin+1} vingers op het scherm`}
 showN();
-nBtn.addEventListener('click',()=>{if(state!=='idle')return;unlock();play(popEls[nWin*2]);nWin=nWin%3+1;showN();try{localStorage.setItem('fp-nwin',nWin)}catch(e){}});
-infoBtn.addEventListener('click',()=>{unlock();if(state==='idle')help.classList.add('on')});
+nBtn.addEventListener('click',()=>{if(state!=='idle')return;nWin=nWin%3+1;showN();try{localStorage.setItem('fp-nwin',nWin)}catch(e){}});
+infoBtn.addEventListener('click',()=>{if(state==='idle')help.classList.add('on')});
 help.addEventListener('click',e=>{if(e.target===help||e.target.id==='helpClose')help.classList.remove('on')});
 function pickWinners(list,n){          // armed: corner finger is always one of the winners
   const first=pickWinner(list),rest=list.filter(f=>f!==first),out=[first];
@@ -159,16 +107,16 @@ function pickWinner(list){
 }
 function finish(now){
   state='done';doneAt=now;floodColor=winners.length===1?winner.c:null;armed=null;
-  buzz(60);setTimeout(()=>buzz(60),140);stopSweep();sweepKey='';sndWin();
+  buzz(60);setTimeout(()=>buzz(60),140);
   picks++;showCount();try{localStorage.setItem('fp-picks',picks)}catch(e){}
 }
 function removeFinger(f,now){fingers.delete(f.id);leaving.push({...f,left:now})}
 
 function onStart(e){
-  e.preventDefault();unlock();const now=performance.now();
+  e.preventDefault();const now=performance.now();
   for(const t of e.changedTouches){
     if(state==='done'||state==='resetting')continue;
-    fingers.set(t.identifier,{id:t.identifier,x:t.clientX,y:t.clientY,c:nextColor(),born:now,ord:ord++});buzz(15);sndPop(fingers.get(t.identifier));
+    fingers.set(t.identifier,{id:t.identifier,x:t.clientX,y:t.clientY,c:nextColor(),born:now,ord:ord++});buzz(15);
   }
   if(state==='resetting'&&e.touches.length){/* new round starts after fade */}
   tap=(e.touches.length===1&&e.changedTouches.length===1)?{id:e.changedTouches[0].identifier,t:now,x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY,ok:true}:null;
@@ -184,7 +132,7 @@ function onMove(e){
   }
 }
 function onEnd(e){
-  e.preventDefault();unlock();const now=performance.now();
+  e.preventDefault();const now=performance.now();
   for(const t of e.changedTouches){
     if(tap&&tap.id===t.identifier){
       if(tap.ok&&e.touches.length===0&&now-tap.t<260&&state!=='done'){
@@ -249,8 +197,6 @@ function frame(now){
     ctx.fillStyle='#0d0d0d';ctx.beginPath();ctx.arc(winner.x,winner.y,Math.max(0,(base*1.35*1.35+16)*k),0,7);ctx.fill();
   }
   const counting=state==='waiting'&&fingers.size>nWin,pp=Math.min(2,(now-stableAt)/HOLD*2);
-  const pass=counting?(pp<1?1:2):0,key=pass?stableAt+':'+pass:'';
-  if(key!==sweepKey){sweepKey=key;stopSweep();if(pass)startSweep(pass,Math.max(.1,(pass-pp)*HOLD/2000))}
   const prog=counting?Math.max(.001,pp):0;
   const hl=null;
   leaving=leaving.filter(f=>now-f.left<220);
@@ -269,7 +215,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-15';
+const VERSION='2026-12-09-16';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
