@@ -263,7 +263,7 @@ function say(t,ms){clearTimeout(msgTimer);sbMsg.textContent=t;sbMsg.classList.ad
 function superMsg(){
   const others=['De groep kiest een drankje voor jou','Kies er een voor jezelf','De persoon die het rondje heeft gehaald kiest je drankje uit'];
   const x=Math.random();  // 2% special, then 73.5% deel uit, 8.17% each for the other three
-  const deal=x>=.02&&x<.02+.735,t=x<.02?'Kies een drankje voor jezelf en de groep kiest er ook nog een voor jou':deal?'Deel een drankje uit':others[rnd(3)];
+  const deal=x>=.02&&x<.02+.88,t=x<.02?'Kies een drankje voor jezelf en de groep kiest er ook nog een voor jou':deal?'Deel een drankje uit':others[rnd(3)];
   say(t,6000);clearTimeout(followTimer);
   if(deal&&Math.random()<.1)followTimer=setTimeout(()=>say('Neem het drankje zelf',6000),10000);
 }
@@ -453,7 +453,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-25';
+const VERSION='2026-12-09-26';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
