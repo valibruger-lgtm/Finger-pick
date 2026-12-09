@@ -49,7 +49,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
 <canvas id="c"></canvas>
 <div id="count"></div>
 <button class="btn" id="nBtn" aria-label="Aantal winnaars">1</button>
-<button class="btn" id="infoBtn" aria-label="Uitleg">i</button>
+<button class="btn" id="infoBtn" aria-label="Uitleg">?</button>
 <div id="help" role="dialog" aria-modal="true"><div>
 <h2>Zo werkt het</h2>
 <p>Iedereen legt een vinger op het scherm en houdt stil.</p>
@@ -257,7 +257,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-5';
+const VERSION='2026-12-09-6';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
