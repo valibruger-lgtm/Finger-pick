@@ -32,13 +32,32 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
   font-weight:500;font-size:min(17px,4vw);line-height:1.2}
 #hint.off{opacity:0}
 #count{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;color:#fff;font-size:15px;pointer-events:none;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){#hint{transition:none}}
+.btn{position:fixed;top:calc(env(safe-area-inset-top) + 14px);width:46px;height:46px;border-radius:50%;border:0;padding:0;
+  display:grid;place-items:center;color:#0d0d0d;font:700 20px/1 -apple-system,system-ui,sans-serif;transition:opacity .3s;z-index:2;touch-action:manipulation}
+#nBtn{left:16px;background:#b5f23d}#infoBtn{right:16px;background:#c9a7ff}
+.btn svg{width:22px;height:22px}
+.btn.off{opacity:0;pointer-events:none}
+#help{position:fixed;inset:0;z-index:3;display:none;place-items:center;background:rgba(0,0,0,.72);padding:24px}
+#help.on{display:grid}
+#help div{max-width:340px;background:#262626;border-radius:18px;padding:22px 22px 18px;color:#fff;font-size:16px;line-height:1.45}
+#help h2{margin:0 0 10px;font-size:20px}#help p{margin:0 0 10px}
+#help button{margin-top:6px;width:100%;height:46px;border:0;border-radius:12px;background:#c9a7ff;color:#0d0d0d;font:600 16px -apple-system,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){#hint,.btn{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="count"></div>
-<div id="hint"><b>plaats minstens 2 vingers op het scherm</b></div>
+<button class="btn" id="nBtn" aria-label="Aantal winnaars">1</button>
+<button class="btn" id="infoBtn" aria-label="Uitleg"><svg viewBox="0 0 24 24" fill="#0d0d0d"><circle cx="12" cy="6" r="2.4"/><rect x="9.8" y="10" width="4.4" height="10" rx="2.2"/></svg></button>
+<div id="help" role="dialog" aria-modal="true"><div>
+<h2>Zo werkt het</h2>
+<p>Iedereen legt een vinger op het scherm en houdt stil.</p>
+<p>De ring om elke vinger vult zich twee keer. Daarna wordt de winnaar gekozen.</p>
+<p>Met de groene knop kies je hoeveel winnaars er zijn: 1, 2 of 3.</p>
+<p>Til alle vingers op voor een nieuwe ronde.</p>
+<button id="helpClose">Sluiten</button></div></div>
+<div id="hint"><b id="hintText">plaats minstens 2 vingers op het scherm</b></div>
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),hint=document.getElementById('hint');
@@ -50,7 +69,7 @@ const PAL=['#ff5a5f','#ffb627','#3ddc97','#4cc9f0','#b388ff','#ff7ac6','#f9f871'
 const HOLD=3000,APPEAR=90;  // two ring fills of 1.5s each
 const fingers=new Map();let leaving=[];
 let state='idle',stableAt=0,ord=0,armed=null;
-let roundMax=0,winner=null,doneAt=0,resetAt=0,floodColor=null;
+let roundMax=0,winner=null,winners=[],doneAt=0,resetAt=0,floodColor=null;
 let tap=null,lastTap=null;
 let AC=null,sweep=null,sweepKey='',unlocked=false;
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}  // play even with the silent switch on
@@ -98,6 +117,18 @@ function nextColor(){
   return pool[rnd(pool.length)];
 }
 function sorted(){return [...fingers.values()].sort((a,b)=>a.ord-b.ord)}
+let nWin=1;try{nWin=Math.min(3,Math.max(1,parseInt(localStorage.getItem('fp-nwin'))||1))}catch(e){}
+const nBtn=document.getElementById('nBtn'),infoBtn=document.getElementById('infoBtn'),help=document.getElementById('help'),hintText=document.getElementById('hintText');
+function showN(){nBtn.textContent=nWin;hintText.textContent=`plaats minstens ${nWin+1} vingers op het scherm`}
+showN();
+nBtn.addEventListener('click',()=>{if(state!=='idle')return;nWin=nWin%3+1;showN();try{localStorage.setItem('fp-nwin',nWin)}catch(e){}});
+infoBtn.addEventListener('click',()=>{if(state==='idle')help.classList.add('on')});
+help.addEventListener('click',e=>{if(e.target===help||e.target.id==='helpClose')help.classList.remove('on')});
+function pickWinners(list,n){          // armed: corner finger is always one of the winners
+  const first=pickWinner(list),rest=list.filter(f=>f!==first),out=[first];
+  while(out.length<n&&rest.length)out.push(rest.splice(rnd(rest.length),1)[0]);
+  return out;
+}
 function pickWinner(list){
   if(armed){                          // finger nearest the armed corner
     let best=list[0],bd=1/0;
@@ -107,7 +138,7 @@ function pickWinner(list){
   return list[rnd(list.length)];      // fair random
 }
 function finish(now){
-  state='done';doneAt=now;floodColor=winner.c;armed=null;
+  state='done';doneAt=now;floodColor=winners.length===1?winner.c:null;armed=null;
   buzz(60);setTimeout(()=>buzz(60),140);stopSweep();sweepKey='';sndWin();
   picks++;showCount();try{localStorage.setItem('fp-picks',picks)}catch(e){}
 }
@@ -143,7 +174,7 @@ function onEnd(e){
       tap=null;
     }
     const f=fingers.get(t.identifier);if(!f)continue;
-    if(state==='done'){if(f!==winner)removeFinger(f,now);else f.lifted=true;continue}
+    if(state==='done'){if(!winners.includes(f))removeFinger(f,now);else f.lifted=true;continue}
     removeFinger(f,now);
   }
   if(e.touches.length===0){
@@ -187,8 +218,8 @@ function orb(f,now,R,alpha,hl,prog){
 function frame(now){
   requestAnimationFrame(frame);
   ctx.fillStyle='#0d0d0d';ctx.fillRect(0,0,W,H);
-  if(state==='waiting'&&fingers.size>=2&&now-stableAt>HOLD){winner=pickWinner(sorted());finish(now)}
-  if(state==='resetting'&&now-resetAt>420){state='idle';winner=null;floodColor=null}
+  if(state==='waiting'&&fingers.size>nWin&&now-stableAt>HOLD){winners=pickWinners(sorted(),nWin);winner=winners[0];finish(now)}
+  if(state==='resetting'&&now-resetAt>420){state='idle';winner=null;winners=[];floodColor=null}
   const big=Math.hypot(W,H);
   const base=Math.max(34,Math.min(42,Math.min(W,H)*.1));
   if(floodColor&&winner){
@@ -197,7 +228,7 @@ function frame(now){
     ctx.fillStyle=floodColor;ctx.beginPath();ctx.arc(winner.x,winner.y,big*k,0,7);ctx.fill();
     ctx.fillStyle='#0d0d0d';ctx.beginPath();ctx.arc(winner.x,winner.y,Math.max(0,(base*1.35*1.35+16)*k),0,7);ctx.fill();
   }
-  const counting=state==='waiting'&&fingers.size>=2,pp=Math.min(2,(now-stableAt)/HOLD*2);
+  const counting=state==='waiting'&&fingers.size>nWin,pp=Math.min(2,(now-stableAt)/HOLD*2);
   const pass=counting?(pp<1?1:2):0,key=pass?stableAt+':'+pass:'';
   if(key!==sweepKey){sweepKey=key;stopSweep();if(pass)startSweep(pass,Math.max(.1,(pass-pp)*HOLD/2000))}
   const prog=counting?Math.max(.001,pp):0;
@@ -208,13 +239,13 @@ function frame(now){
     const s=back((now-f.born-APPEAR)/260);
     let R=base*s,a=Math.min(1,s*1.5);
     if(state==='done'){
-      if(f===winner)R=base*(1+.35*ease((now-doneAt)/500));
+      if(winners.includes(f))R=base*(1+.35*ease((now-doneAt)/500));
       else{const p=ease((now-doneAt)/400);R*=1-p;a*=1-p}
     }
     orb(f,now,R,a,false,state==='done'?-1:prog);
   }
-  if(state==='resetting'&&winner){const p=1-ease((now-resetAt)/400);orb(winner,now,base*1.35*p,p,true,-1)}
-  hint.classList.toggle('off',state!=='idle');
+  if(state==='resetting'){const p=1-ease((now-resetAt)/400);for(const w of winners)orb(w,now,base*1.35*p,p,true,-1)}
+  hint.classList.toggle('off',state!=='idle');nBtn.classList.toggle('off',state!=='idle');infoBtn.classList.toggle('off',state!=='idle');
 }
 requestAnimationFrame(frame);
 }
