@@ -103,11 +103,8 @@ function unlock(){                   // iOS unlocks each sound only inside a tap
     if(p&&p.then)p.then(()=>{el.ok=true;done()},()=>done());else{el.ok=true;done()}}
 }
 function play(el){try{el.pause();el.currentTime=0;el.muted=false;const p=el.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
-let lastNote=-1;
-function sndPop(fg){                // each new finger steps up or down from the last note
-  if(fingers.size<=1||lastNote<0)fg.n=rnd(SCALE.length);
-  else{let d=rnd(2)?1:-1;if(lastNote+d<0||lastNote+d>=SCALE.length)d=-d;fg.n=lastNote+d}
-  lastNote=fg.n;play(popEls[fg.n]);
+function sndPop(fg){                // every finger plays a random note from the scale
+  fg.n=rnd(SCALE.length);play(popEls[fg.n]);
 }
 function sndWin(){play(winEl)}
 function stopSweep(){if(sweepEl){try{sweepEl.pause()}catch(e){}sweepEl=null}}
@@ -258,7 +255,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-8';
+const VERSION='2026-12-09-9';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
