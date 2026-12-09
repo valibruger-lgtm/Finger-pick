@@ -256,8 +256,8 @@ function startSpin(now){                 // highlight runs around the fingers li
   root.classList.add('fin','spin');
   const n=spinList.length;spinSteps=n*(n<4?6:4)+spinList.indexOf(winner);spinStart=now;state='spin';
 }
-function showSB(){clearTimeout(sbTimer);sbBtn.classList.add('on');sbTimer=setTimeout(()=>sbBtn.classList.remove('on'),5000)}
-sbBtn.addEventListener('click',()=>{if(!superMode)askN();superMode=true;document.documentElement.classList.add('cow');clearTimeout(sbTimer);sbBtn.classList.remove('on')});
+function showSB(ms){clearTimeout(sbTimer);sbBtn.classList.add('on');sbTimer=setTimeout(()=>sbBtn.classList.remove('on'),ms||5000)}
+sbBtn.addEventListener('click',()=>{if(!superMode)askN();superMode=true;document.documentElement.classList.add('cow');clearTimeout(sbTimer);sbBtn.classList.remove('on');hideSig()});
 function say(t,ms){clearTimeout(msgTimer);sbMsg.textContent=t;sbMsg.classList.add('on');document.documentElement.classList.add('msg');
   msgTimer=setTimeout(()=>{sbMsg.classList.remove('on');document.documentElement.classList.remove('msg')},ms)}
 function superMsg(){
@@ -374,8 +374,7 @@ function onEnd(e){
     }
     if(stroke&&stroke.id===t.identifier){if(e.touches.length===0&&state!=='done'&&now-stroke.t<2500&&isL(stroke.p))showDove();
       else if(e.touches.length===0&&superMode&&state!=='done'&&diag(stroke.p)){const d=diag(stroke.p);if(d===1)xFirst=now;else if(now-xFirst<3000){xFirst=0;leaveSuper()}}
-      else if(e.touches.length===0&&state!=='done'&&now-stroke.t<2500&&isS(stroke.p))showSig();
-      else if(e.touches.length===0&&state!=='done'&&now-stroke.t<2500&&isSwipe(stroke.p))showSB();stroke=null}
+      else if(e.touches.length===0&&state!=='done'&&now-stroke.t<2500&&isS(stroke.p)){showSig();if(!superMode)showSB(11200)}stroke=null}
     const f=fingers.get(t.identifier);if(!f)continue;
     if(state==='done'){if(!winners.includes(f))removeFinger(f,now);else f.lifted=true;continue}
     removeFinger(f,now);
@@ -453,7 +452,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-26';
+const VERSION='2026-12-09-27';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
