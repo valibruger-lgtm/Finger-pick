@@ -52,6 +52,28 @@ const fingers=new Map();let leaving=[];
 let state='idle',stableAt=0,ord=0,armed=null;
 let roundMax=0,winner=null,doneAt=0,resetAt=0,floodColor=null;
 let tap=null,lastTap=null;
+let AC=null,sweep=null,sweepKey='';
+function audio(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}
+  if(AC.state==='suspended')AC.resume();return AC;
+}
+function tone(type,f0,f1,dur,vol,delay){
+  const a=audio();if(!a)return null;const t=a.currentTime+(delay||0);
+  const o=a.createOscillator(),g=a.createGain();o.type=type;
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+0.05);return {o,g};
+}
+function sndPop(){tone('sine',720,260,0.11,0.32)}
+function sndWin(){[784,988,1175,1568].forEach((f,i)=>{tone('triangle',f,f,0.55,0.16,i*0.07);tone('sine',f*2,f*2,0.35,0.05,i*0.07)})}
+function stopSweep(){if(sweep){try{const a=AC,t=a.currentTime;sweep.g.gain.cancelScheduledValues(t);sweep.g.gain.setValueAtTime(sweep.g.gain.value,t);sweep.g.gain.linearRampToValueAtTime(0,t+0.05);sweep.o.stop(t+0.08)}catch(e){}sweep=null}}
+function startSweep(pass,left){
+  const a=audio();if(!a||a.state!=='running')return;const t=a.currentTime;
+  const o=a.createOscillator(),g=a.createGain();o.type='triangle';
+  const f0=pass===1?330:495,f1=pass===1?495:740;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+left);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.05,t+0.08);g.gain.setValueAtTime(0.05,t+left-0.06);g.gain.linearRampToValueAtTime(0,t+left);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+left+0.05);sweep={o,g};
+}
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms||15)}catch(e){}}  // Android only; iPhone browsers can't vibrate
 const countEl=document.getElementById('count');let picks=0;
 try{picks=parseInt(localStorage.getItem('fp-picks'))||0}catch(e){}
@@ -75,7 +97,7 @@ function pickWinner(list){
 }
 function finish(now){
   state='done';doneAt=now;floodColor=winner.c;armed=null;
-  buzz(60);setTimeout(()=>buzz(60),140);
+  buzz(60);setTimeout(()=>buzz(60),140);stopSweep();sweepKey='';sndWin();
   picks++;showCount();try{localStorage.setItem('fp-picks',picks)}catch(e){}
 }
 function removeFinger(f,now){fingers.delete(f.id);leaving.push({...f,left:now})}
@@ -84,7 +106,7 @@ function onStart(e){
   e.preventDefault();const now=performance.now();
   for(const t of e.changedTouches){
     if(state==='done'||state==='resetting')continue;
-    fingers.set(t.identifier,{id:t.identifier,x:t.clientX,y:t.clientY,c:nextColor(),born:now,ord:ord++});buzz(15);
+    fingers.set(t.identifier,{id:t.identifier,x:t.clientX,y:t.clientY,c:nextColor(),born:now,ord:ord++});buzz(15);sndPop();
   }
   if(state==='resetting'&&e.touches.length){/* new round starts after fade */}
   tap=(e.touches.length===1&&e.changedTouches.length===1)?{id:e.changedTouches[0].identifier,t:now,x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY,ok:true}:null;
@@ -165,6 +187,8 @@ function frame(now){
     ctx.fillStyle='#0d0d0d';ctx.beginPath();ctx.arc(winner.x,winner.y,Math.max(0,(base*1.35*1.35+16)*k),0,7);ctx.fill();
   }
   const counting=state==='waiting'&&fingers.size>=2,pp=Math.min(2,(now-stableAt)/HOLD*2);
+  const pass=counting?(pp<1?1:2):0,key=pass?stableAt+':'+pass:'';
+  if(key!==sweepKey){sweepKey=key;stopSweep();if(pass)startSweep(pass,Math.max(.1,(pass-pp)*HOLD/2000))}
   const prog=counting?Math.max(.001,pp):0;
   const hl=null;
   leaving=leaving.filter(f=>now-f.left<220);
