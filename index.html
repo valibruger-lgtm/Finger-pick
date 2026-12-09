@@ -101,7 +101,8 @@ function pluckInto(out,f,at,vol){
 }
 const SCALE=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880];  // 10-note major pentatonic, mid-range
 let popEls=[],sweepEls=[],winEl=null,allEls=[];
-setTimeout(()=>{                       // build the sounds just after the first frame so startup stays quick
+const SOUND=false;                     // sound switched off to test speed; set to true to bring it back
+if(SOUND)setTimeout(()=>{              // build the sounds just after the first frame so startup stays quick
 popEls=SCALE.map(f=>{const o=new Float32Array(Math.floor(SR*0.8));pluckInto(o,f,0,1);lp(o,2400);echo(o,1);return wavEl(norm(o,0.5))});
 sweepEls=[[440,0.19],[523.3,0.19]].map(([f,gap])=>{   // countdown: soft, quiet ticking of the same pluck
   const D=HOLD/2000,o=new Float32Array(Math.floor(SR*D));for(let t=0;t<D-0.05;t+=gap)pluckInto(o,f,t,0.25);lp(o,2000);echo(o,.6);return wavEl(norm(o,0.12))});
@@ -268,7 +269,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-13';
+const VERSION='2026-12-09-14';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
