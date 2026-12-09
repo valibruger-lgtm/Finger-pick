@@ -64,7 +64,8 @@ function tone(type,f0,f1,dur,vol,delay){
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+0.05);return {o,g};
 }
-function sndPop(){tone('sine',720,260,0.11,0.32)}
+const SCALE=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5,1568,1760];  // major pentatonic, stepping up
+function sndPop(i){const f=SCALE[Math.min(i,SCALE.length-1)];tone('sine',f*1.3,f,0.06,0.3);tone('sine',f,f,0.18,0.18,0.02)}
 function sndWin(){[784,988,1175,1568].forEach((f,i)=>{tone('triangle',f,f,0.55,0.16,i*0.07);tone('sine',f*2,f*2,0.35,0.05,i*0.07)})}
 function stopSweep(){if(sweep){try{const a=AC,t=a.currentTime;sweep.g.gain.cancelScheduledValues(t);sweep.g.gain.setValueAtTime(sweep.g.gain.value,t);sweep.g.gain.linearRampToValueAtTime(0,t+0.05);sweep.o.stop(t+0.08)}catch(e){}sweep=null}}
 function startSweep(pass,left){
@@ -106,7 +107,7 @@ function onStart(e){
   e.preventDefault();const now=performance.now();
   for(const t of e.changedTouches){
     if(state==='done'||state==='resetting')continue;
-    fingers.set(t.identifier,{id:t.identifier,x:t.clientX,y:t.clientY,c:nextColor(),born:now,ord:ord++});buzz(15);sndPop();
+    fingers.set(t.identifier,{id:t.identifier,x:t.clientX,y:t.clientY,c:nextColor(),born:now,ord:ord++});buzz(15);sndPop(fingers.size-1);
   }
   if(state==='resetting'&&e.touches.length){/* new round starts after fade */}
   tap=(e.touches.length===1&&e.changedTouches.length===1)?{id:e.changedTouches[0].identifier,t:now,x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY,ok:true}:null;
