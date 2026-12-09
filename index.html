@@ -84,29 +84,27 @@ function wavEl(data){                  // Float32 samples -> playable <audio> cl
   for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,data[i]))*32767,true);
   const el=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));el.preload='auto';el.ok=false;return el;
 }
-// Soft analog-style synth: detuned saws, low-pass filter that closes over time, slow attack, light echo
-function synth(o){
-  const n=Math.floor(SR*o.dur),out=new Float32Array(n),voices=[];
-  for(const f of o.notes)for(const c of [-7,0,7])voices.push({f,m:Math.pow(2,c/1200),p:Math.random()*6.28,t0:f.at||0});
-  for(let i=0;i<n;i++){const t=i/SR;let s=0;
-    for(const v of voices){const tt=t-(v.f.at||0);if(tt<0)continue;
-      const f=(typeof v.f.hz==='function'?v.f.hz(tt):v.f.hz)*v.m;v.p+=2*Math.PI*f/SR;
-      let saw=0;for(let k=1;k<=8;k++)saw+=Math.sin(k*v.p)/k;
-      const env=Math.min(1,tt/o.att)*(o.hold?Math.min(1,(o.dur-t)/o.rel):Math.exp(-tt/o.rel));
-      s+=saw*env}
-    out[i]=s}
-  let y=0;for(let i=0;i<n;i++){const fc=o.c0*Math.pow(o.c1/o.c0,Math.min(1,i/n/(o.cT||1)));y+=(1-Math.exp(-2*Math.PI*fc/SR))*(out[i]-y);out[i]=y}
-  if(o.echo){const d1=Math.floor(SR*.14),d2=Math.floor(SR*.23);for(let i=d1;i<n;i++)out[i]+=.3*out[i-d1]+(i>=d2?.15*out[i-d2]:0)}
-  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(out[i]));const g=o.amp/(pk||1);for(let i=0;i<n;i++)out[i]*=g;
-  return wavEl(out);
+// Electronic marimba + glassy FM pluck: sudden tiny click, bell-like body, quick decay with a little reverb
+function echo(out,amt){const taps=[[.045,.35],[.083,.25],[.131,.17],[.197,.1]];
+  for(let i=out.length-1;i>=0;i--)for(const [d,g] of taps){const j=i-Math.floor(SR*d);if(j>=0)out[i]+=g*amt*out[j]}}
+function norm(out,amp){let pk=0;for(const x of out)pk=Math.max(pk,Math.abs(x));for(let i=0;i<out.length;i++)out[i]*=amp/(pk||1);return out}
+function pluckInto(out,f,at,vol){
+  const s0=Math.floor(at*SR);let pc=0,pm=0,p1=0,p4=0;
+  for(let i=s0;i<out.length;i++){const t=(i-s0)/SR;if(t>0.9)break;
+    pm+=2*Math.PI*f*3.5/SR;pc+=2*Math.PI*f/SR;p1+=2*Math.PI*f/SR;p4+=2*Math.PI*f*3.93/SR;
+    const idx=2.2*Math.exp(-t/0.05);
+    const glass=Math.sin(pc+idx*Math.sin(pm))*Math.exp(-t/0.14);          // glassy FM pluck
+    const mar=Math.sin(p1)*Math.exp(-t/0.2)+0.35*Math.sin(p4)*Math.exp(-t/0.03); // marimba-like body
+    const click=t<0.004?(Math.random()*2-1)*(1-t/0.004)*0.5:0;              // tiny tick at the start
+    out[i]+=vol*Math.min(1,t/0.0015)*(0.55*glass+0.55*mar)+vol*click}
 }
-const SCALE=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880];  // 10-note major pentatonic, low and warm
+const SCALE=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5,1568,1760];  // 10-note major pentatonic, bright
 let popEls=[],sweepEls=[],winEl=null,allEls=[];
 setTimeout(()=>{                       // build the sounds just after the first frame so startup stays quick
-popEls=SCALE.map(f=>synth({notes:[{hz:f}],dur:1.3,att:0.025,rel:0.38,c0:1700,c1:450,echo:true,amp:0.42}));
-sweepEls=[[220,233],[233,247]].map(([f0,f1])=>{const D=HOLD/2000;   // quiet pad, barely rising
-  return synth({notes:[{hz:t=>f0*Math.pow(f1/f0,t/D)}],dur:D,att:0.35,rel:0.2,hold:true,c0:500,c1:750,amp:0.1})});
-winEl=synth({notes:[261.6,329.6,392,523.3].map((hz,i)=>({hz,at:i*0.08})),dur:2.8,att:0.09,rel:0.9,c0:2200,c1:600,echo:true,amp:0.45});
+popEls=SCALE.map(f=>{const o=new Float32Array(Math.floor(SR*0.8));pluckInto(o,f,0,1);echo(o,1);return wavEl(norm(o,0.5))});
+sweepEls=[[880,0.19],[1046.5,0.19]].map(([f,gap])=>{   // countdown: soft, quiet ticking of the same pluck
+  const D=HOLD/2000,o=new Float32Array(Math.floor(SR*D));for(let t=0;t<D-0.05;t+=gap)pluckInto(o,f,t,0.25);echo(o,.6);return wavEl(norm(o,0.12))});
+winEl=(()=>{const o=new Float32Array(Math.floor(SR*1.4));[1046.5,1318.5,1568,2093].forEach((f,i)=>pluckInto(o,f,i*0.075,1));echo(o,1.2);return wavEl(norm(o,0.5))})();
 allEls=[...popEls,...sweepEls,winEl];
 },60);
 function unlock(){                   // iOS unlocks each sound only inside a tap; play each once silently
@@ -267,7 +265,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-10';
+const VERSION='2026-12-09-11';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
