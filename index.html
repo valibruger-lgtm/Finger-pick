@@ -76,27 +76,39 @@ let tap=null,lastTap=null;
 let sweepKey='',sweepEl=null;
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}  // play even with the silent switch on
 const SR=22050;
-function clip(dur,fn){
-  const n=Math.floor(SR*dur),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+function wavEl(data){                  // Float32 samples -> playable <audio> clip
+  const n=data.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
   const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,SR,true);v.setUint32(28,SR*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-  const st={};for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,fn(i/SR,st)));v.setInt16(44+i*2,x*32767,true)}
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,data[i]))*32767,true);
   const el=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));el.preload='auto';el.ok=false;return el;
 }
-function osc(st,k,f){st[k]=(st[k]||0)+2*Math.PI*f/SR;return Math.sin(st[k])}
+// Soft analog-style synth: detuned saws, low-pass filter that closes over time, slow attack, light echo
+function synth(o){
+  const n=Math.floor(SR*o.dur),out=new Float32Array(n),voices=[];
+  for(const f of o.notes)for(const c of [-7,0,7])voices.push({f,m:Math.pow(2,c/1200),p:Math.random()*6.28,t0:f.at||0});
+  for(let i=0;i<n;i++){const t=i/SR;let s=0;
+    for(const v of voices){const tt=t-(v.f.at||0);if(tt<0)continue;
+      const f=(typeof v.f.hz==='function'?v.f.hz(tt):v.f.hz)*v.m;v.p+=2*Math.PI*f/SR;
+      let saw=0;for(let k=1;k<=8;k++)saw+=Math.sin(k*v.p)/k;
+      const env=Math.min(1,tt/o.att)*(o.hold?Math.min(1,(o.dur-t)/o.rel):Math.exp(-tt/o.rel));
+      s+=saw*env}
+    out[i]=s}
+  let y=0;for(let i=0;i<n;i++){const fc=o.c0*Math.pow(o.c1/o.c0,Math.min(1,i/n/(o.cT||1)));y+=(1-Math.exp(-2*Math.PI*fc/SR))*(out[i]-y);out[i]=y}
+  if(o.echo){const d1=Math.floor(SR*.14),d2=Math.floor(SR*.23);for(let i=d1;i<n;i++)out[i]+=.3*out[i-d1]+(i>=d2?.15*out[i-d2]:0)}
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(out[i]));const g=o.amp/(pk||1);for(let i=0;i<n;i++)out[i]*=g;
+  return wavEl(out);
+}
 const SCALE=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784,880];  // 10-note major pentatonic, low and warm
-const popEls=SCALE.map(f=>clip(0.9,(t,st)=>{          // soft sine with a gentle attack and long fade
-  const e=Math.min(1,t/0.018)*Math.exp(-t/0.28);
-  return 0.32*e*(osc(st,'a',f)+0.12*osc(st,'b',f*2));
-}));
-const sweepEls=[[220,233],[233,247]].map(([f0,f1])=>clip(HOLD/2000,(t,st)=>{   // quiet, barely rising hum
-  const D=HOLD/2000,f=f0*Math.pow(f1/f0,t/D),e=Math.min(1,t/0.35)*Math.min(1,(D-t)/0.2);
-  return 0.06*e*(osc(st,'a',f)+0.5*osc(st,'b',f*1.5));
-}));
-const winEl=clip(2.2,(t,st)=>{let s=0;[261.6,329.6,392,523.3].forEach((f,i)=>{const t0=t-i*0.09;   // mellow chord bloom
-  if(t0>0)s+=0.13*Math.min(1,t0/0.04)*Math.exp(-t0/0.6)*(osc(st,'n'+i,f)+0.15*osc(st,'h'+i,f*2))});return s});
-const allEls=[...popEls,...sweepEls,winEl];
+let popEls=[],sweepEls=[],winEl=null,allEls=[];
+setTimeout(()=>{                       // build the sounds just after the first frame so startup stays quick
+popEls=SCALE.map(f=>synth({notes:[{hz:f}],dur:1.3,att:0.025,rel:0.38,c0:1700,c1:450,echo:true,amp:0.42}));
+sweepEls=[[220,233],[233,247]].map(([f0,f1])=>{const D=HOLD/2000;   // quiet pad, barely rising
+  return synth({notes:[{hz:t=>f0*Math.pow(f1/f0,t/D)}],dur:D,att:0.35,rel:0.2,hold:true,c0:500,c1:750,amp:0.1})});
+winEl=synth({notes:[261.6,329.6,392,523.3].map((hz,i)=>({hz,at:i*0.08})),dur:2.8,att:0.09,rel:0.9,c0:2200,c1:600,echo:true,amp:0.45});
+allEls=[...popEls,...sweepEls,winEl];
+},60);
 function unlock(){                   // iOS unlocks each sound only inside a tap; play each once silently
   for(const el of allEls){if(el.ok||el.busy)continue;el.busy=true;el.muted=true;
     const p=el.play();const done=()=>{if(el.muted){el.pause();el.currentTime=0;el.muted=false}el.busy=false};
@@ -106,9 +118,9 @@ function play(el){try{el.pause();el.currentTime=0;el.muted=false;const p=el.play
 function sndPop(fg){                // every finger plays a random note from the scale
   fg.n=rnd(SCALE.length);play(popEls[fg.n]);
 }
-function sndWin(){play(winEl)}
+function sndWin(){if(winEl)play(winEl)}
 function stopSweep(){if(sweepEl){try{sweepEl.pause()}catch(e){}sweepEl=null}}
-function startSweep(pass,left){sweepEl=sweepEls[pass-1];
+function startSweep(pass,left){sweepEl=sweepEls[pass-1];if(!sweepEl)return;
   try{sweepEl.pause();sweepEl.currentTime=Math.max(0,HOLD/2000-left);sweepEl.play().catch(()=>{})}catch(e){}}
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms||15)}catch(e){}}  // Android only; iPhone browsers can't vibrate
 const countEl=document.getElementById('count');let picks=0;
@@ -255,7 +267,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-09-9';
+const VERSION='2026-12-09-10';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
