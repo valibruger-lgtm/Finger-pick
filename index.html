@@ -134,6 +134,9 @@ html.cow #hint b{padding:8px 12px;font-size:min(16px,3.6vw);border-width:13px;bo
 html.cow #sbMsg{top:auto;bottom:calc(50% + min(82vw,380px)/2 + 6px)}
 html.cow #hint{place-content:end center;padding-bottom:calc(50vh + min(82vw,380px)/2 + 6px)}
 html.msg #hint{opacity:0}
+html.pool:not(.cow) #hint{place-content:end center;padding-bottom:calc(50vh + min(94vw,520px)*.393 + 14px)}
+html.pool:not(.cow) #hint b{position:relative;animation:bob 4.2s ease-in-out infinite;box-shadow:0 6px 16px #0006}
+html.pool:not(.cow) #hint b::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#4a4a4a}
 
 /* Z: water wave carrying the swim photo, then it stays as the background */
 #pool{position:absolute;inset:0;z-index:0;display:none;overflow:hidden;pointer-events:none;
@@ -501,7 +504,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // Auto-update: GitHub caches pages for ~10 min, so check for a newer version and load it
-const VERSION='2026-12-11-28';
+const VERSION='2026-12-11-29';
 function checkUpdate(){
   if(state!=='idle')return;
   fetch('./index.html?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
