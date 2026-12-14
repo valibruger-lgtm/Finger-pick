@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pubgolf Antwerpen</title>
+<meta name="claude:search" content="Scorekaart-app voor een pubgolf van 18 holes door Antwerpen in de winter. Je volgt de route langs cafés, kerstmarkten en winterbars, speelt met vier teams, houdt de slokken bij en ziet het klassement. Strakke, donkerblauwe en rode look. Ook bekend als pub crawl scorecard of kroegentocht.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: één kolom, drie tabs onderaan, hole-nummers groot in smalle haventype */
+:root{--bg:#EDF0F3;--surface:#FFFFFF;--ink:#13203A;--muted:#5B6678;--line:#D5DBE3;--accent:#C8102E;--lantern:#B8710F;--ice:#1D6DA8;--ok:#1F7A4D;color-scheme:light;
+--display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;--body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C1522;--surface:#142133;--ink:#E7ECF3;--muted:#9AA7BA;--line:#25364D;--accent:#FF6B7F;--lantern:#F2B250;--ice:#7DB8EA;--ok:#4CC38A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0C1522;--surface:#142133;--ink:#E7ECF3;--muted:#9AA7BA;--line:#25364D;--accent:#FF6B7F;--lantern:#F2B250;--ice:#7DB8EA;--ok:#4CC38A;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:560px;margin:0 auto;padding:0 16px 96px}
+.top{padding:22px 0 14px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.top h1{font-family:var(--display);font-weight:900;font-size:clamp(44px,13vw,64px);line-height:.92;margin:6px 0 4px;letter-spacing:.005em;text-transform:uppercase;text-wrap:balance}
+.top h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.ruler{display:grid;grid-template-columns:repeat(18,1fr);gap:3px;margin:16px 0 0}
+.ruler i{height:10px;border-radius:2px;background:var(--line);display:block}
+.ruler i.done{background:var(--accent)}
+.ruler i.now{background:var(--ink)}
+.ruler-cap{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
+</style>
+<main class="app" id="app">
+  <header class="top">
+    <div class="eyebrow">Winter-editie · 18 holes · 4 teams · par 18</div>
+    <h1>Pubgolf <span>Antwerpen</span></h1>
+    <p class="sub">Van het Neusje tot Bar Brabo aan de Schelde. Op elke tweede hole speel je een spel.</p>
+    <div class="ruler" id="ruler" aria-hidden="true"></div>
+    <div class="ruler-cap"><span id="rulerLeft">0 van 18 holes klaar</span><span id="rulerRight">par 18</span></div>
+  </header>
+  <section id="view" aria-live="polite"></section>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0)}
+.tabs div{display:flex;width:100%;max-width:560px}
+.tabs button{flex:1;border:0;background:none;padding:14px 8px 13px;font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;border-top:3px solid transparent;margin-top:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-top-color:var(--accent)}
+</style>
+<nav class="tabs" aria-label="Weergave"><div role="tablist">
+  <button role="tab" id="tab-route" data-tab="route" aria-selected="true">Route</button>
+  <button role="tab" id="tab-spel" data-tab="spel" aria-selected="false">Spel</button>
+  <button role="tab" id="tab-stand" data-tab="stand" aria-selected="false">Stand</button>
+</div></nav>
+
+<style>
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
+.card h2{font-family:var(--display);font-weight:900;font-size:26px;line-height:1;margin:0 0 10px;text-transform:uppercase;letter-spacing:.02em}
+.rules{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}
+.rules li{padding-left:16px;position:relative}
+.rules li::before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.timeRow{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:14px;color:var(--muted)}
+.timeRow input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.hole{display:grid;grid-template-columns:54px 1fr;gap:4px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 10px;position:relative}
+.hole .num{font-family:var(--display);font-weight:900;font-size:50px;line-height:.9;font-variant-numeric:tabular-nums;grid-row:1 / span 3}
+.hole .nm{font-weight:700;font-size:17px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+.hole .drink{font-size:15px}
+.hole .meta{font-size:13px;color:var(--muted)}
+.hole .links{display:flex;gap:14px;align-items:center;font-size:14px;margin-top:2px}
+.hole .links a,.hole .links button{color:var(--ice);background:none;border:0;padding:0;font-weight:700;text-decoration:underline;cursor:pointer}
+.pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:99px;padding:2px 8px;border:1px solid currentColor}
+.pill.cafe{color:var(--muted)}
+.pill.markt{color:var(--lantern)}
+.pill.bar{color:var(--ice)}
+.hole.markt{border-left:5px solid var(--lantern)}
+.hole.bar{border-left:5px solid var(--ice)}
+.hole .time{position:absolute;right:14px;top:14px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+</style>
+<style>
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:700;font-size:20px;cursor:pointer;font-variant-numeric:tabular-nums}
+.chip.done{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip[aria-current="true"]{outline:3px solid var(--ink);outline-offset:1px}
+.big{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.big .row1{display:flex;align-items:flex-start;gap:14px}
+.big .bignum{font-family:var(--display);font-weight:900;font-size:86px;line-height:.82;color:var(--accent);font-variant-numeric:tabular-nums}
+.big h2{font-family:var(--display);font-weight:900;font-size:32px;line-height:1;margin:2px 0 6px;text-transform:uppercase}
+.big .drinkline{font-size:17px;font-weight:700}
+.big .box{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bg);font-size:15px}
+.big .box b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.pager{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.prow{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.prow:first-of-type{border-top:0}
+.pname{font-weight:700;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:700;letter-spacing:.08em;border:1px solid var(--ok);color:var(--ok);border-radius:99px;padding:1px 7px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:24px;font-weight:700;cursor:pointer;line-height:1}
+.step output{min-width:44px;text-align:center;font-family:var(--display);font-weight:900;font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+.skip{grid-column:1 / -1;display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.skip label{display:flex;gap:8px;align-items:center;min-height:32px}
+.skip input{width:20px;height:20px;accent-color:var(--accent)}
+.res{grid-column:1 / -1;font-size:14px;color:var(--muted)}
+</style>
+<style>
+.rank{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.rank:first-of-type{border-top:0}
+.pos{font-family:var(--display);font-weight:900;font-size:32px;line-height:1;color:var(--muted)}
+.rank.lead .pos{color:var(--accent)}
+.rank .who{font-weight:700;font-size:17px}
+.rank .sm{font-size:13px;color:var(--muted)}
+.rank .tot{text-align:right;font-family:var(--display);font-weight:900;font-size:36px;line-height:1;font-variant-numeric:tabular-nums}
+.rank .dl{display:block;font-family:var(--body);font-size:13px;font-weight:700;color:var(--muted)}
+.edit{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.edit input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.mini{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.mini[aria-pressed="true"]{border-color:var(--ok);color:var(--ok)}
+.add{display:flex;gap:8px;margin-top:10px}
+.add input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.danger{color:var(--accent);border-color:var(--accent);background:none}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+.pill.game{color:var(--accent)}
+.chip.g{border-bottom:4px solid var(--accent)}
+.box.game{border-left:4px solid var(--accent)}
+.pname,.rank .who{display:flex;align-items:center;gap:8px}
+.edit{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;margin-bottom:12px}
+.edit .dot{margin-top:14px}
+.edit .two{display:grid;gap:6px}
+</style>
+
+<script>
+(function(){
+var HOLES=[
+{n:1,name:"Het Neusje",kind:"cafe",drink:"Pint",ch:"Vraag een stamgast naar zijn favoriete café van Antwerpen.",game:false,note:"Sluit om 22u.",q:"Het Neusje Prekersstraat 42 Antwerpen"},
+{n:2,name:"Café Noku",kind:"cafe",drink:"Pint",ch:"Darttoernooi: elk team gooit 3 pijlen. De hoogste score wint.",game:true,note:"Dagelijks open tot middernacht.",q:"Cafe Noku Nationalestraat 94 Antwerpen"},
+{n:3,name:"Het Souke",kind:"cafe",drink:"Pint",ch:"Laat de baas je bier kiezen.",game:false,note:"Maandag dicht. Vr/za tot 00:30.",q:"Het Souke Hoogstraat 59 Antwerpen"},
+{n:4,name:"Café 't Chauffeurke",kind:"cafe",drink:"Pint",ch:"Jukebox-quiz: één team kiest een nummer, de andere teams raden de artiest. Meeste goede antwoorden wint.",game:true,note:"Ma en di dicht. Vr/za tot 01u.",q:"Café 't Chauffeurke Sint-Jansvliet 4 Antwerpen"},
+{n:5,name:"Café Beveren",kind:"cafe",drink:"Pint",ch:"Gooi €1 in het Decap-orgel als het mag.",game:false,note:"Alleen vr, za en zo open. Vr/za tot 01u.",q:"Cafe Beveren Vlasmarkt 2 Antwerpen"},
+{n:6,name:"Café Corso",kind:"cafe",drink:"Pint",ch:"Antwerps woordenspel: noem om de beurt een Antwerps woord. Het team dat het laatst een nieuw woord weet, wint.",game:true,note:"Vr/za tot 03u.",q:"Café Corso Vrijdagmarkt 17 Antwerpen"},
+{n:7,name:"Billie's",kind:"cafe",drink:"Belgisch bier",ch:"Laat de barman een bier kiezen.",game:false,note:"Dinsdag dicht. Vr/za tot 01u.",q:"Billie's Kammenstraat 12 Antwerpen"},
+{n:8,name:"De Vagant",kind:"cafe",drink:"Jenever",ch:"Smaakduel: de barman kiest een jenever-smaak, elk team gokt welke. Het dichtst bij wint.",game:true,note:"Ma en di dicht. Vr/za tot 01u.",q:"De Vagant Reyndersstraat 25 Antwerpen"},
+{n:9,name:"Kerstmarkt Handschoenmarkt",kind:"markt",drink:"Warme drank uit een kraampje",ch:"Breng je beker terug als er statiegeld op zit.",game:false,note:"Openingsuren niet bevestigd. Controleer ter plekke.",q:"Handschoenmarkt Antwerpen"},
+{n:10,name:"Paters Vaetje",kind:"cafe",drink:"Tripel",ch:"Torenraden: schat hoe hoog de kathedraaltoren is en googel het daarna. Het dichtst bij wint.",game:true,note:"Vr/za tot 03u.",q:"Paters Vaetje Blauwmoezelstraat 1 Antwerpen"},
+{n:11,name:"Kerstmarkt Groenplaats",kind:"markt",drink:"Warme drank uit een kraampje",ch:"Neem een groepsfoto bij het standbeeld van Rubens.",game:false,note:"Openingsuren niet bevestigd. Controleer ter plekke.",q:"Groenplaats Antwerpen"},
+{n:12,name:"Den Après",kind:"bar",drink:"Warme winterdrank",ch:"Muts-telspel: schat hoeveel schaatsers een muts dragen en tel dan 30 seconden. Het dichtst bij wint.",game:true,note:"Winterbar op de Groenplaats. Openingsuren niet bevestigd.",q:"Groenplaats Antwerpen"},
+{n:13,name:"Pelikaan",kind:"cafe",drink:"Bolleke",ch:"Bestel in je zwaarste Antwerpse accent.",game:false,note:"Vr/za tot 02u.",q:"Pelikaan Melkmarkt 14 Antwerpen"},
+{n:14,name:"Your Divine Xmas",kind:"bar",drink:"Warme winterdrank",ch:"Kerstquiz: elk team stelt één kerstvraag aan de andere teams. Wie de meeste vragen goed beantwoordt, wint.",game:true,note:"Winterbar op het Hendrik Conscienceplein. Openingsuren niet bevestigd.",q:"Hendrik Conscienceplein Antwerpen"},
+{n:15,name:"Cabron",kind:"cafe",drink:"Pint",ch:"Is er live muziek? Vraag een nummer aan.",game:false,note:"Dagelijks tot 03u.",q:"Cabron Kaasrui 1 Antwerpen"},
+{n:16,name:"Café Pardaf",kind:"cafe",drink:"Lokaal craft bier",ch:"Smaakraden: ruik en proef eerst en noem 3 smaken. Lees daarna de beschrijving. Meeste raak wint.",game:true,note:"Maandag dicht. Sluit om 24u.",q:"Café Pardaf Suikerrui 2 Antwerpen"},
+{n:17,name:"Kerstmarkt Suikerrui",kind:"markt",drink:"Warme drank uit een kraampje",ch:"Neem een groepsfoto aan de kade.",game:false,note:"Openingsuren niet bevestigd. Controleer ter plekke.",q:"Suikerrui Antwerpen"},
+{n:18,name:"Bar Brabo",kind:"bar",drink:"Pint of warme drank",ch:"Finale: rijmduel. Elk team brengt een toost uit op rijm. De groep kiest de beste toost.",game:true,note:"Finale aan de Schelde. Vr/za binnen tot 02u. Het terras sluit om 22u.",q:"Bar Brabo Steenplein Antwerpen"}
+];
+var KIND={cafe:"Café",markt:"Kerstmarkt",bar:"Winterbar"};
+var KEY="pubgolf-antwerpen-winter-v2";
+var COL=["var(--accent)","var(--ice)","var(--lantern)","var(--ok)"];
+var S=null;
+
+function fresh(){return{teams:[
+  {id:"t1",name:"Sinjoren",members:""},
+  {id:"t2",name:"Bolleke",members:""},
+  {id:"t3",name:"Rubens",members:""},
+  {id:"t4",name:"Handjes",members:""}],scores:{},hole:1,start:"16:00",tab:"route"};}
+function readLS(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function ent(tid,n){var a=S.scores[tid]||(S.scores[tid]={});return a[n]||(a[n]={s:null,win:false,puke:false});}
+function peek(tid,n){var a=S.scores[tid];return a&&a[n]?a[n]:{s:null,win:false,puke:false};}
+function holeScore(tid,n){var e=peek(tid,n);return e.s===null?null:e.s-(HOLES[n-1].game&&e.win?1:0)+(e.puke?5:0);}
+function totals(t){var played=0,total=0,wins=0;for(var n=1;n<=18;n++){var v=holeScore(t.id,n);if(v!==null){played++;total+=v;}if(HOLES[n-1].game&&peek(t.id,n).win)wins++;}return{played:played,total:total,delta:total-played,wins:wins};}
+function holeDone(n){return S.teams.every(function(t){return peek(t.id,n).s!==null;});}
+function fmtDelta(d){return d===0?"±0":(d>0?"+"+d:"−"+Math.abs(d));}
+function timeFor(n){var m=/^(\d{1,2}):(\d{2})$/.exec(S.start||"16:00");var base=m?(+m[1])*60+(+m[2]):960;var t=(base+(n-1)*25)%1440;var h=Math.floor(t/60),mm=t%60;return(h<10?"0":"")+h+":"+(mm<10?"0":"")+mm;}
+function mapsUrl(q){return"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);}
+function dot(i){return'<span class="dot" style="background:'+COL[i]+'"></span>';}
+
+function renderRuler(){
+  var done=0,html="";
+  for(var n=1;n<=18;n++){var d=holeDone(n);if(d)done++;html+='<i class="'+(d?"done":(n===S.hole&&S.tab==="spel"?"now":""))+'"></i>';}
+  document.getElementById("ruler").innerHTML=html;
+  document.getElementById("rulerLeft").textContent=done+" van 18 holes klaar";
+}
+
+function viewRoute(){
+  var h='<div class="card"><h2>Spelregels</h2><ul class="rules">'+
+    '<li>Elke hole is par 1. Er spelen 4 teams.</li>'+
+    '<li>Teamscore = het aantal slokken van het teamlid dat er het langst over doet.</li>'+
+    '<li>Op elke tweede hole (2, 4, 6 ... 18) speel je een spel. Het winnende team krijgt −1. Bij gelijkspel winnen beide teams.</li>'+
+    '<li>Overgeven kost 5 strafslagen. Verder zijn er geen strafpunten. Laagste score wint.</li>'+
+    '</ul>'+
+    '<div class="timeRow"><label for="start">Start</label><input type="time" id="start" value="'+esc(S.start)+'"><span>25 minuten per hole</span></div></div>';
+  HOLES.forEach(function(x){
+    h+='<article class="hole '+x.kind+'"><div class="num">'+x.n+'</div>'+
+      '<button class="nm" data-open="'+x.n+'" aria-label="Open hole '+x.n+': '+esc(x.name)+'">'+esc(x.name)+' <span class="pill '+x.kind+'">'+KIND[x.kind]+'</span>'+(x.game?' <span class="pill game">Spel</span>':'')+'</button>'+
+      '<div class="drink">'+esc(x.drink)+' · par 1</div>'+
+      '<div class="meta">'+esc(x.note)+'</div>'+
+      '<div class="links"><button data-open="'+x.n+'">Naar scorekaart</button><a href="'+mapsUrl(x.q)+'" target="_blank" rel="noopener">Open in Maps</a></div>'+
+      '<span class="time">~'+timeFor(x.n)+'</span></article>';
+  });
+  return h;
+}
+
+function viewSpel(){
+  var x=HOLES[S.hole-1],h='<div class="chips" id="chips" role="group" aria-label="Kies een hole">';
+  HOLES.forEach(function(y){h+='<button class="chip'+(holeDone(y.n)?" done":"")+(y.game?" g":"")+'" id="chip'+y.n+'" data-open="'+y.n+'" aria-current="'+(y.n===S.hole)+'" aria-label="Hole '+y.n+(y.game?", met spel":"")+'">'+y.n+'</button>';});
+  h+='</div>';
+  h+='<div class="big"><div class="row1"><div class="bignum">'+x.n+'</div><div><span class="pill '+x.kind+'">'+KIND[x.kind]+'</span><h2>'+esc(x.name)+'</h2><div class="drinkline">'+esc(x.drink)+'</div></div></div>'+
+    '<div class="box'+(x.game?" game":"")+'"><b>'+(x.game?"Spel · winnend team krijgt −1":"Tip · geen spel op deze hole")+'</b>'+esc(x.ch)+'</div>'+
+    '<div class="box"><b>Goed om te weten</b>'+esc(x.note)+'</div>'+
+    '<div class="links" style="margin-top:12px"><a href="'+mapsUrl(x.q)+'" target="_blank" rel="noopener" style="color:var(--ice);font-weight:700">Open in Maps</a></div>'+
+    '<div class="pager"><button class="btn" data-go="-1"'+(S.hole===1?" disabled":"")+'>Vorige</button><button class="btn primary" data-go="1"'+(S.hole===18?" disabled":"")+'>Volgende hole</button></div></div>';
+  h+='<div class="card"><h2>Slokken per team</h2>';
+  S.teams.forEach(function(t,i){
+    var e=peek(t.id,x.n),v=holeScore(t.id,x.n);
+    h+='<div class="prow"><div class="pname">'+dot(i)+esc(t.name)+'</div>'+
+      '<div class="step"><button data-step="-1" data-p="'+t.id+'" aria-label="Eén slok minder voor '+esc(t.name)+'">−</button><output aria-label="Slokken van '+esc(t.name)+'">'+(e.s===null?"–":e.s)+'</output><button data-step="1" data-p="'+t.id+'" aria-label="Eén slok meer voor '+esc(t.name)+'">+</button></div>'+
+      '<div class="skip">'+(x.game?'<label><input type="checkbox" data-win="'+t.id+'"'+(e.win?" checked":"")+'> Spel gewonnen (−1)</label>':'')+'<label><input type="checkbox" data-puke="'+t.id+'"'+(e.puke?" checked":"")+'> Overgegeven (+5)</label></div>'+
+      (v!==null?'<div class="res">Score hole '+x.n+': '+v+' ('+fmtDelta(v-1)+' t.o.v. par)</div>':'')+'</div>';
+  });
+  h+='</div>';
+  return h;
+}
+
+function viewStand(){
+  var rows=S.teams.map(function(t,i){return{t:t,i:i,r:totals(t)};});
+  rows.sort(function(a,b){if(!a.r.played&&b.r.played)return 1;if(a.r.played&&!b.r.played)return-1;return a.r.delta-b.r.delta||a.r.total-b.r.total;});
+  var h='<div class="card"><h2>Klassement</h2>';
+  rows.forEach(function(r,k){
+    h+='<div class="rank'+(k===0&&r.r.played?" lead":"")+'"><div class="pos">'+(k+1)+'</div><div><div class="who">'+dot(r.i)+esc(r.t.name)+'</div><div class="sm">'+r.r.played+' van 18 holes · '+r.r.wins+' van 9 spellen gewonnen'+(r.t.members?' · '+esc(r.t.members):'')+'</div></div>'+
+      '<div class="tot">'+(r.r.played?r.r.total:"–")+'<span class="dl">'+(r.r.played?fmtDelta(r.r.delta)+' t.o.v. par':'nog niet begonnen')+'</span></div></div>';
+  });
+  h+='</div><div class="card"><h2>Teams</h2>';
+  S.teams.forEach(function(t,i){
+    h+='<div class="edit">'+dot(i)+'<div class="two"><input type="text" id="n_'+t.id+'" data-name="'+t.id+'" value="'+esc(t.name)+'" aria-label="Teamnaam '+(i+1)+'" maxlength="20">'+
+      '<input type="text" id="m_'+t.id+'" data-members="'+t.id+'" value="'+esc(t.members)+'" placeholder="Leden (optioneel)" aria-label="Leden van team '+(i+1)+'" maxlength="60"></div></div>';
+  });
+  h+='<p class="note">De teamnamen zijn voorbeelden. Pas ze aan. Je scores blijven bewaard in deze browser.</p></div>'+
+    '<div class="card"><h2>Nieuw spel</h2><p class="note" style="margin:0 0 10px">Wist alle scores en houdt je teams.</p><button class="btn danger" id="resetBtn" style="width:100%">Alle scores wissen</button></div>';
+  return h;
+}
+
+function render(){
+  var v=document.getElementById("view");
+  v.innerHTML=S.tab==="route"?viewRoute():S.tab==="spel"?viewSpel():viewStand();
+  ["route","spel","stand"].forEach(function(t){document.getElementById("tab-"+t).setAttribute("aria-selected",String(S.tab===t));});
+  renderRuler();
+  if(S.tab==="spel"){var c=document.getElementById("chip"+S.hole);if(c&&c.scrollIntoView){try{c.scrollIntoView({inline:"center",block:"nearest"});}catch(e){}}}
+}
+function go(tab,hole){S.tab=tab;if(hole)S.hole=hole;save();render();window.scrollTo(0,0);}
+
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button,a");if(!t)return;
+  if(t.dataset.tab){go(t.dataset.tab);return;}
+  if(t.dataset.open){go("spel",+t.dataset.open);return;}
+  if(t.dataset.go){S.hole=Math.min(18,Math.max(1,S.hole+(+t.dataset.go)));save();render();window.scrollTo(0,0);return;}
+  if(t.dataset.step){
+    var en=ent(t.dataset.p,S.hole),d=+t.dataset.step;
+    en.s=en.s===null?(d>0?1:0):Math.max(0,en.s+d);
+    save();render();return;}
+  if(t.id==="resetBtn"){
+    if(t.dataset.sure){S.scores={};S.hole=1;save();render();}
+    else{t.dataset.sure="1";t.textContent="Zeker weten? Tik nogmaals om te wissen";}
+    return;}
+});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.puke){ent(t.dataset.puke,S.hole).puke=t.checked;save();render();return;}
+  if(t.dataset&&t.dataset.win){ent(t.dataset.win,S.hole).win=t.checked;save();render();return;}
+  if(t.dataset&&t.dataset.name){var p=S.teams.filter(function(x){return x.id===t.dataset.name;})[0];if(p){p.name=(t.value.trim()||p.name).slice(0,20);save();render();}return;}
+  if(t.dataset&&t.dataset.members){var q=S.teams.filter(function(x){return x.id===t.dataset.members;})[0];if(q){q.members=t.value.trim().slice(0,60);save();render();}return;}
+  if(t.id==="start"){S.start=t.value||"16:00";save();render();}
+});
+
+function start(data){
+  S=(data&&data.teams&&data.teams.length===4)?data:(readLS()||fresh());
+  if(!S.teams||S.teams.length!==4)S=fresh();
+  if(!S.scores)S.scores={};
+  if(!S.hole)S.hole=1;
+  if(!S.start)S.start="16:00";
+  if(["route","spel","stand"].indexOf(S.tab)<0)S.tab="route";
+  render();
+}
+var hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot){hot.snapshot(function(){return S;});}
+if(hot&&hot.ready){hot.ready(start);}else{start((hot&&hot.data)||{});}
+})();
+</script>
+</body>
+</html>
