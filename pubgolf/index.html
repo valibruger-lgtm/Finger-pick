@@ -144,23 +144,23 @@ button,input{font:inherit;color:inherit}
 (function(){
 var HOLES=[
 {n:1,name:"Het Neusje",kind:"cafe",drink:"Pint",ch:"Vraag een stamgast naar zijn favoriete café van Antwerpen.",game:false,note:"Sluit om 22u.",q:"Het Neusje Prekersstraat 42 Antwerpen"},
-{n:2,name:"Café Noku",kind:"cafe",drink:"Pint",ch:"Dart-drankspel: elk team gooit 3 pijlen. Het team met de laagste score neemt een spelslok, de hoogste score wint.",game:true,note:"Dagelijks open tot middernacht.",q:"Cafe Noku Nationalestraat 94 Antwerpen"},
+{n:2,name:"Café Noku",kind:"cafe",drink:"Pint",ch:"Dart-drankspel: elk team gooit 3 pijlen. Wie de laagste score heeft, neemt een spelslok. Hoogste score wint, laagste score verliest.",game:true,note:"Dagelijks open tot middernacht.",q:"Cafe Noku Nationalestraat 94 Antwerpen"},
 {n:3,name:"Het Souke",kind:"cafe",drink:"Pint",ch:"Laat de baas je bier kiezen.",game:false,note:"Maandag dicht. Vr/za tot 00:30.",q:"Het Souke Hoogstraat 59 Antwerpen"},
-{n:4,name:"Café 't Chauffeurke",kind:"cafe",drink:"Pint",ch:"Wij hebben nog nooit: elk team doet één ronde. Wie het wel gedaan heeft, neemt een spelslok. Het team met de minste spelslokken wint.",game:true,note:"Ma en di dicht. Vr/za tot 01u.",q:"Café 't Chauffeurke Sint-Jansvliet 4 Antwerpen"},
+{n:4,name:"Café 't Chauffeurke",kind:"cafe",drink:"Pint",ch:"Wij hebben nog nooit: elk team doet één ronde. Wie het wel gedaan heeft, neemt een spelslok. Minste spelslokken wint, meeste spelslokken verliest.",game:true,note:"Ma en di dicht. Vr/za tot 01u.",q:"Café 't Chauffeurke Sint-Jansvliet 4 Antwerpen"},
 {n:5,name:"Café Beveren",kind:"cafe",drink:"Pint",ch:"Gooi €1 in het Decap-orgel als het mag.",game:false,note:"Alleen vr, za en zo open. Vr/za tot 01u.",q:"Cafe Beveren Vlasmarkt 2 Antwerpen"},
-{n:6,name:"Café Corso",kind:"cafe",drink:"Pint",ch:"Categorieën: kies een categorie, zoals Antwerpse bieren of Belgische steden. Elk team noemt er om de beurt één. Wie niets weet of herhaalt, neemt een spelslok en valt af. Het laatste team wint.",game:true,note:"Vr/za tot 03u.",q:"Café Corso Vrijdagmarkt 17 Antwerpen"},
+{n:6,name:"Café Corso",kind:"cafe",drink:"Pint",ch:"Categorieën: kies een categorie, zoals Antwerpse bieren. Elk team noemt er om de beurt één. Wie niets weet of herhaalt, neemt een spelslok en valt af. Het laatste team wint, het eerste team dat afvalt verliest.",game:true,note:"Vr/za tot 03u.",q:"Café Corso Vrijdagmarkt 17 Antwerpen"},
 {n:7,name:"Billie's",kind:"cafe",drink:"Belgisch bier",ch:"Laat de barman een bier kiezen.",game:false,note:"Dinsdag dicht. Vr/za tot 01u.",q:"Billie's Kammenstraat 12 Antwerpen"},
-{n:8,name:"De Vagant",kind:"cafe",drink:"Jenever",ch:"Smaakduel: de barman kiest een jenever-smaak, elk team gokt welke. Wie er naast zit, neemt een spelslok. Het dichtst bij wint.",game:true,note:"Ma en di dicht. Vr/za tot 01u.",q:"De Vagant Reyndersstraat 25 Antwerpen"},
+{n:8,name:"De Vagant",kind:"cafe",drink:"Jenever",ch:"Smaakduel: de barman kiest een jenever-smaak, elk team gokt welke. Wie er naast zit, neemt een spelslok. Het dichtst bij wint, het verst ernaast verliest.",game:true,note:"Ma en di dicht. Vr/za tot 01u.",q:"De Vagant Reyndersstraat 25 Antwerpen"},
 {n:9,name:"Kerstmarkt Handschoenmarkt",kind:"markt",drink:"Biertje uit een kraampje (kerstbier als ze het hebben)",ch:"Breng je beker terug als er statiegeld op zit.",game:false,note:"Openingsuren niet bevestigd. Controleer ter plekke.",q:"Handschoenmarkt Antwerpen"},
-{n:10,name:"Paters Vaetje",kind:"cafe",drink:"Tripel",ch:"Torenraden: schat hoe hoog de kathedraaltoren is en googel het daarna. Het team dat er het verst naast zit, neemt een spelslok. Het dichtst bij wint.",game:true,note:"Vr/za tot 03u.",q:"Paters Vaetje Blauwmoezelstraat 1 Antwerpen"},
+{n:10,name:"Paters Vaetje",kind:"cafe",drink:"Tripel",ch:"Torenraden: schat hoe hoog de kathedraaltoren is en googel het daarna. Wie het verst naast zit, neemt een spelslok. Het dichtst bij wint, het verst ernaast verliest.",game:true,note:"Vr/za tot 03u.",q:"Paters Vaetje Blauwmoezelstraat 1 Antwerpen"},
 {n:11,name:"Kerstmarkt Groenplaats",kind:"markt",drink:"Biertje uit een kraampje",ch:"Neem een groepsfoto bij het standbeeld van Rubens.",game:false,note:"Openingsuren niet bevestigd. Controleer ter plekke.",q:"Groenplaats Antwerpen"},
-{n:12,name:"Den Après",kind:"bar",drink:"Pint, of een Guinness als ze die hebben",ch:"Bierviltjes flippen: leg een viltje half over de tafelrand, sla het omhoog en vang het. Wie mist, neemt een spelslok. Meeste vangsten uit 3 pogingen wint.",game:true,note:"Winterbar op de Groenplaats. Openingsuren niet bevestigd.",q:"Groenplaats Antwerpen"},
+{n:12,name:"Den Après",kind:"bar",drink:"Pint, of een Guinness als ze die hebben",ch:"Bierviltjes flippen: leg een viltje half over de tafelrand, sla het omhoog en vang het. Wie mist, neemt een spelslok. Meeste vangsten uit 3 pogingen wint, minste vangsten verliest.",game:true,note:"Winterbar op de Groenplaats. Openingsuren niet bevestigd.",q:"Groenplaats Antwerpen"},
 {n:13,name:"Pelikaan",kind:"cafe",drink:"Bolleke",ch:"Bestel in je zwaarste Antwerpse accent.",game:false,note:"Vr/za tot 02u.",q:"Pelikaan Melkmarkt 14 Antwerpen"},
-{n:14,name:"Your Divine Xmas",kind:"bar",drink:"Kerstbier of pint",ch:"Ho-ho-ho: tel om de beurt hardop, elk team een speler. Elk getal met een 3 of deelbaar door 3 vervang je door Ho. Wie fout zegt, neemt een spelslok. Het team dat het langst foutloos blijft, wint.",game:true,note:"Winterbar op het Hendrik Conscienceplein. Openingsuren niet bevestigd.",q:"Hendrik Conscienceplein Antwerpen"},
+{n:14,name:"Your Divine Xmas",kind:"bar",drink:"Kerstbier of pint",ch:"Ho-ho-ho: tel om de beurt hardop, elk team een speler. Elk getal met een 3 of deelbaar door 3 vervang je door Ho. Wie fout zegt, neemt een spelslok. Het team dat het langst foutloos blijft wint, het eerste team met een fout verliest.",game:true,note:"Winterbar op het Hendrik Conscienceplein. Openingsuren niet bevestigd.",q:"Hendrik Conscienceplein Antwerpen"},
 {n:15,name:"Cabron",kind:"cafe",drink:"Pint",ch:"Is er live muziek? Vraag een nummer aan.",game:false,note:"Dagelijks tot 03u.",q:"Cabron Kaasrui 1 Antwerpen"},
-{n:16,name:"Café Pardaf",kind:"cafe",drink:"Lokaal craft bier",ch:"Smaakraden: ruik en proef eerst en noem 3 smaken. Lees daarna de beschrijving. Het team met de meeste raak wint, een team zonder raak neemt een spelslok.",game:true,note:"Maandag dicht. Sluit om 24u.",q:"Café Pardaf Suikerrui 2 Antwerpen"},
+{n:16,name:"Café Pardaf",kind:"cafe",drink:"Lokaal craft bier",ch:"Smaakraden: ruik en proef eerst en noem 3 smaken. Lees daarna de beschrijving. Meeste raak wint, minste raak verliest en neemt een spelslok.",game:true,note:"Maandag dicht. Sluit om 24u.",q:"Café Pardaf Suikerrui 2 Antwerpen"},
 {n:17,name:"Kerstmarkt Suikerrui",kind:"markt",drink:"Biertje uit een kraampje",ch:"Neem een groepsfoto aan de kade.",game:false,note:"Openingsuren niet bevestigd. Controleer ter plekke.",q:"Suikerrui Antwerpen"},
-{n:18,name:"Bar Brabo",kind:"bar",drink:"Pint, of een Guinness",ch:"Finale: rijmduel. Elk team brengt een toost uit op rijm en de groep kiest de beste. De andere teams nemen een spelslok op de winnaar.",game:true,note:"Finale aan de Schelde. Vr/za binnen tot 02u. Het terras sluit om 22u.",q:"Bar Brabo Steenplein Antwerpen"}
+{n:18,name:"Bar Brabo",kind:"bar",drink:"Pint, of een Guinness",ch:"Finale: rijmduel. Elk team brengt een toost uit op rijm en de groep kiest de beste en de zwakste. De andere teams nemen een spelslok op de winnaar.",game:true,note:"Finale aan de Schelde. Vr/za binnen tot 02u. Het terras sluit om 22u.",q:"Bar Brabo Steenplein Antwerpen"}
 ];
 var KIND={cafe:"Café",markt:"Kerstmarkt",bar:"Winterbar"};
 var KEY="pubgolf-antwerpen-winter-v2";
@@ -175,9 +175,9 @@ function fresh(){return{teams:[
 function readLS(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function ent(tid,n){var a=S.scores[tid]||(S.scores[tid]={});return a[n]||(a[n]={s:null,win:false,puke:false});}
-function peek(tid,n){var a=S.scores[tid];return a&&a[n]?a[n]:{s:null,win:false,puke:false};}
-function holeScore(tid,n){var e=peek(tid,n);return e.s===null?null:e.s-(HOLES[n-1].game&&e.win?1:0)+(e.puke?5:0);}
+function ent(tid,n){var a=S.scores[tid]||(S.scores[tid]={});return a[n]||(a[n]={s:null,win:false,lose:false,puke:false});}
+function peek(tid,n){var a=S.scores[tid];return a&&a[n]?a[n]:{s:null,win:false,lose:false,puke:false};}
+function holeScore(tid,n){var e=peek(tid,n);return e.s===null?null:e.s-(HOLES[n-1].game&&e.win?1:0)+(HOLES[n-1].game&&e.lose?1:0)+(e.puke?5:0);}
 function totals(t){var played=0,total=0,wins=0;for(var n=1;n<=18;n++){var v=holeScore(t.id,n);if(v!==null){played++;total+=v;}if(HOLES[n-1].game&&peek(t.id,n).win)wins++;}return{played:played,total:total,delta:total-played,wins:wins};}
 function holeDone(n){return S.teams.every(function(t){return peek(t.id,n).s!==null;});}
 function fmtDelta(d){return d===0?"±0":(d>0?"+"+d:"−"+Math.abs(d));}
@@ -197,9 +197,9 @@ function viewRoute(){
     '<li>Elke hole is par 1. Er spelen 4 teams.</li>'+
     '<li>Je drinkt bier. Een ander bier, zoals een Guinness, mag ook.</li>'+
     '<li>Teamscore = het aantal slokken van het teamlid dat er het langst over doet.</li>'+
-    '<li>Op elke tweede hole (2, 4, 6 ... 18) speel je een drankspel. Het winnende team krijgt −1. Bij gelijkspel winnen beide teams.</li>'+
-    '<li>Een slok uit een spel (spelslok) telt niet mee voor je score.</li>'+
-    '<li>Overgeven kost 5 strafslagen. Verder zijn er geen strafpunten. Laagste score wint.</li>'+
+    '<li>Op elke tweede hole (2, 4, 6 ... 18) speel je een drankspel. Het winnende team krijgt −1 en het verliezende team +1. Bij gelijkspel winnen of verliezen beide teams.</li>'+
+    '<li>Een spelslok uit het spel zelf telt niet mee voor je score.</li>'+
+    '<li>Overgeven kost 5 strafslagen. Laagste score wint.</li>'+
     '</ul>'+
     '<div class="timeRow"><label for="start">Start</label><input type="time" id="start" value="'+esc(S.start)+'"><span>25 minuten per hole</span></div></div>';
   HOLES.forEach(function(x){
@@ -218,7 +218,7 @@ function viewSpel(){
   HOLES.forEach(function(y){h+='<button class="chip'+(holeDone(y.n)?" done":"")+(y.game?" g":"")+'" id="chip'+y.n+'" data-open="'+y.n+'" aria-current="'+(y.n===S.hole)+'" aria-label="Hole '+y.n+(y.game?", met spel":"")+'">'+y.n+'</button>';});
   h+='</div>';
   h+='<div class="big"><div class="row1"><div class="bignum">'+x.n+'</div><div><span class="pill '+x.kind+'">'+KIND[x.kind]+'</span><h2>'+esc(x.name)+'</h2><div class="drinkline">'+esc(x.drink)+'</div></div></div>'+
-    '<div class="box'+(x.game?" game":"")+'"><b>'+(x.game?"Drankspel · winnend team krijgt −1":"Tip · geen spel op deze hole")+'</b>'+esc(x.ch)+'</div>'+
+    '<div class="box'+(x.game?" game":"")+'"><b>'+(x.game?"Drankspel · winnaar −1, verliezer +1":"Tip · geen spel op deze hole")+'</b>'+esc(x.ch)+'</div>'+
     '<div class="box"><b>Goed om te weten</b>'+esc(x.note)+'</div>'+
     '<div class="links" style="margin-top:12px"><a href="'+mapsUrl(x.q)+'" target="_blank" rel="noopener" style="color:var(--ice);font-weight:700">Open in Maps</a></div>'+
     '<div class="pager"><button class="btn" data-go="-1"'+(S.hole===1?" disabled":"")+'>Vorige</button><button class="btn primary" data-go="1"'+(S.hole===18?" disabled":"")+'>Volgende hole</button></div></div>';
@@ -227,7 +227,7 @@ function viewSpel(){
     var e=peek(t.id,x.n),v=holeScore(t.id,x.n);
     h+='<div class="prow"><div class="pname">'+dot(i)+esc(t.name)+'</div>'+
       '<div class="step"><button data-step="-1" data-p="'+t.id+'" aria-label="Eén slok minder voor '+esc(t.name)+'">−</button><output aria-label="Slokken van '+esc(t.name)+'">'+(e.s===null?"–":e.s)+'</output><button data-step="1" data-p="'+t.id+'" aria-label="Eén slok meer voor '+esc(t.name)+'">+</button></div>'+
-      '<div class="skip">'+(x.game?'<label><input type="checkbox" data-win="'+t.id+'"'+(e.win?" checked":"")+'> Spel gewonnen (−1)</label>':'')+'<label><input type="checkbox" data-puke="'+t.id+'"'+(e.puke?" checked":"")+'> Overgegeven (+5)</label></div>'+
+      '<div class="skip">'+(x.game?'<label><input type="checkbox" data-win="'+t.id+'"'+(e.win?" checked":"")+'> Spel gewonnen (−1)</label><label><input type="checkbox" data-lose="'+t.id+'"'+(e.lose?" checked":"")+'> Spel verloren (+1)</label>':'')+'<label><input type="checkbox" data-puke="'+t.id+'"'+(e.puke?" checked":"")+'> Overgegeven (+5)</label></div>'+
       (v!==null?'<div class="res">Score hole '+x.n+': '+v+' ('+fmtDelta(v-1)+' t.o.v. par)</div>':'')+'</div>';
   });
   h+='</div>';
@@ -278,7 +278,8 @@ document.addEventListener("click",function(e){
 document.addEventListener("change",function(e){
   var t=e.target;
   if(t.dataset&&t.dataset.puke){ent(t.dataset.puke,S.hole).puke=t.checked;save();render();return;}
-  if(t.dataset&&t.dataset.win){ent(t.dataset.win,S.hole).win=t.checked;save();render();return;}
+  if(t.dataset&&t.dataset.win){var w=ent(t.dataset.win,S.hole);w.win=t.checked;if(t.checked)w.lose=false;save();render();return;}
+  if(t.dataset&&t.dataset.lose){var l=ent(t.dataset.lose,S.hole);l.lose=t.checked;if(t.checked)l.win=false;save();render();return;}
   if(t.dataset&&t.dataset.name){var p=S.teams.filter(function(x){return x.id===t.dataset.name;})[0];if(p){p.name=(t.value.trim()||p.name).slice(0,20);save();render();}return;}
   if(t.dataset&&t.dataset.members){var q=S.teams.filter(function(x){return x.id===t.dataset.members;})[0];if(q){q.members=t.value.trim().slice(0,60);save();render();}return;}
   if(t.id==="start"){S.start=t.value||"16:00";save();render();}
